@@ -16,7 +16,21 @@ function EditEmployee() {
     const fetchEmployee = async () => {
       try {
         const response = await employeeAPI.getById(id);
-        setEmployee(response.data);
+        const data = response.data;
+
+        // ✅ FIX: Normalize dob to YYYY-MM-DD (date input requires this format)
+        // ✅ FIX: Convert department_id to string so <select> value matches
+        const normalized = {
+          ...data,
+          dob: data.dob ? data.dob.split('T')[0] : '',
+          department_id: data.department_id ? String(data.department_id) : '',
+          contact_number: data.contact_number || '',
+          age: data.age ? String(data.age) : '',
+          salary: data.salary ? String(data.salary) : '',
+          image_url: data.image_url || 'default.png',
+        };
+
+        setEmployee(normalized);
         setLoading(false);
       } catch (err) {
         setError('Failed to load employee: ' + err.message);

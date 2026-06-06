@@ -1,70 +1,122 @@
-.employee-table {
+/* ── Employee Table ─────────────────────────────────────────────────────────── */
+
+.emp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 0.5px solid #e8e8e8;
+  background: #fff;
+}
+
+.emp-table {
   width: 100%;
   border-collapse: collapse;
-  padding: 0;
-  background-color: white;
+  font-size: 14px;
+  min-width: 680px;
 }
 
-.employee-table thead {
-  background-color: #f5f5f5;
-  border-bottom: 2px solid #ddd;
-  position: sticky;
-  top: 0;
+/* Header */
+.emp-table thead tr {
+  background: #fafaf8;
+  border-bottom: 0.5px solid #ececec;
 }
 
-.employee-table th {
-  padding: 15px;
+.emp-table th {
+  padding: 12px 16px;
   text-align: left;
+  font-size: 12px;
   font-weight: 600;
-  color: #333;
-  font-size: 0.95rem;
+  color: #888;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.employee-table td {
-  padding: 12px 15px;
-  border-bottom: 1px solid #eee;
-  color: #555;
+/* Rows */
+.emp-row {
+  border-bottom: 0.5px solid #f5f5f5;
+  transition: background 0.12s;
 }
 
-.employee-table tbody tr {
-  transition: background-color 0.2s ease;
-}
-
-.employee-table tbody tr:hover {
-  background-color: #f9f9f9;
-}
-
-.employee-table tbody tr:last-child td {
+.emp-row:last-child {
   border-bottom: none;
 }
 
-.avatar-cell {
-  width: 56px;
+.emp-row:hover {
+  background: #fafaf8;
 }
 
-.avatar {
-  width: 40px;
-  height: 40px;
+.emp-table td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  color: #111;
+}
+
+/* Name cell */
+.emp-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.emp-avatar {
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  object-fit: cover;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
-.img-placeholder {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(90deg, #e0e0e0 25%, #f5f5f5 50%, #e0e0e0 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.2s linear infinite;
+.emp-fullname {
+  font-weight: 500;
+  font-size: 14px;
+  color: #111;
+  white-space: nowrap;
 }
 
-@keyframes shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
+.emp-id {
+  font-size: 12px;
+  color: #aaa;
+  margin-top: 1px;
 }
 
-.actions {
+/* Email */
+.emp-email {
+  color: #555;
+  font-size: 13px;
+}
+
+/* Contact */
+.emp-contact {
+  color: #555;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Department badge */
+.emp-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Salary */
+.emp-salary {
+  font-weight: 500;
+  font-size: 14px;
+  color: #111;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Action buttons */
+.emp-actions {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -72,121 +124,60 @@
 
 .btn-edit,
 .btn-delete {
-  padding: 6px 12px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.85rem;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 500;
-  transition: all 0.3s ease;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.12s, transform 0.1s;
   white-space: nowrap;
 }
 
 .btn-edit {
-  background-color: #2196F3;
-  color: white;
+  background: #EAF3DE;
+  color: #3B6D11;
 }
 
 .btn-edit:hover {
-  background-color: #0b7dda;
-  transform: translateY(-2px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.btn-edit:active {
-  transform: translateY(0);
+  opacity: 0.85;
+  transform: scale(0.98);
 }
 
 .btn-delete {
-  background-color: #f44336;
-  color: white;
+  background: #FCEBEB;
+  color: #A32D2D;
 }
 
 .btn-delete:hover {
-  background-color: #da190b;
-  transform: translateY(-2px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  opacity: 0.85;
+  transform: scale(0.98);
 }
 
-.btn-delete:active {
-  transform: translateY(0);
-}
+/* Column widths */
+.col-employee { min-width: 200px; }
+.col-email    { min-width: 180px; }
+.col-contact  { min-width: 130px; }
+.col-dept     { min-width: 120px; }
+.col-salary   { min-width: 100px; }
+.col-actions  { min-width: 150px; }
 
-/* Tablet devices */
-@media (max-width: 1024px) {
-  .employee-table th,
-  .employee-table td {
+/* Responsive */
+@media (max-width: 768px) {
+  .emp-table th,
+  .emp-table td {
     padding: 10px 12px;
-    font-size: 0.9rem;
+  }
+
+  .emp-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
   }
 
   .btn-edit,
   .btn-delete {
     padding: 5px 10px;
-    font-size: 0.8rem;
-  }
-}
-
-/* Mobile devices */
-@media (max-width: 768px) {
-  .employee-table {
-    font-size: 0.85rem;
-  }
-
-  .employee-table th,
-  .employee-table td {
-    padding: 8px 10px;
-  }
-
-  .btn-edit,
-  .btn-delete {
-    padding: 5px 8px;
-    font-size: 0.75rem;
-  }
-
-  .actions {
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  /* Hide less important columns on mobile */
-  .employee-table th:nth-child(6),
-  .employee-table td:nth-child(6) {
-    display: none;
-  }
-}
-
-/* Small mobile devices */
-@media (max-width: 480px) {
-  .employee-table {
-    font-size: 0.75rem;
-  }
-
-  .employee-table th,
-  .employee-table td {
-    padding: 6px 8px;
-  }
-
-  .btn-edit,
-  .btn-delete {
-    padding: 4px 6px;
-    font-size: 0.65rem;
-  }
-
-  /* Hide multiple columns on small devices */
-  .employee-table th:nth-child(4),
-  .employee-table td:nth-child(4),
-  .employee-table th:nth-child(5),
-  .employee-table td:nth-child(5),
-  .employee-table th:nth-child(6),
-  .employee-table td:nth-child(6) {
-    display: none;
-  }
-}
-
-/* Ensure table is scrollable on small devices */
-@media (max-width: 768px) {
-  .employee-table {
-    min-width: 100%;
+    font-size: 12px;
   }
 }

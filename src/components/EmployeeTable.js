@@ -1,95 +1,121 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import '../styles/EmployeeTable.css';
 
-// ✅ Avatar component: shows image if valid URL, else shows initials placeholder
-function Avatar({ imageUrl, firstName, lastName }) {
-  const initials = `${firstName?.[0] ?? ''}${lastName?.[0] ?? ''}`.toUpperCase();
-
-  // Only treat it as a real image if it's not empty/default
-  const hasImage =
-    imageUrl &&
-    imageUrl.trim() !== '' &&
-    imageUrl.trim().toLowerCase() !== 'default.png' &&
-    imageUrl.trim().toLowerCase() !== 'default';
-
-  if (hasImage) {
-    return (
-      <img
-        className="avatar"
-        src={imageUrl}
-        alt={`${firstName} ${lastName}`}
-        onError={(e) => {
-          // If the image fails to load, replace with initials div
-          e.target.onerror = null;
-          e.target.style.display = 'none';
-          e.target.parentNode.innerHTML = `<div class="avatar-initials">${initials}</div>`;
-        }}
-      />
-    );
-  }
-
-  return <div className="avatar-initials">{initials}</div>;
+function initials(name) {
+  if (!name) return '?';
+  return name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 }
 
-function EmployeeTable({ employees, onDelete, loading }) {
-  const navigate = useNavigate();
+const DEPT_COLORS = {
+  Engineering: { bg: '#E6F1FB', color: '#185FA5' },
+  Sales:       { bg: '#E1F5EE', color: '#0F6E56' },
+  Design:      { bg: '#EEEDFE', color: '#534AB7' },
+  Marketing:   { bg: '#FAECE7', color: '#993C1D' },
+  HR:          { bg: '#FBEAF0', color: '#993556' },
+  Ops:         { bg: '#F1EFE8', color: '#5F5E5A' },
+  IT:          { bg: '#E6F1FB', color: '#185FA5' },
+  Icu:         { bg: '#FAEEDA', color: '#854F0B' },
+};
 
-  const formatSalary = (s) => {
-    if (s === null || s === undefined || s === '') return '0.00';
-    const n = Number(s);
-    return Number.isFinite(n) ? n.toFixed(2) : String(s);
-  };
-
+function getDeptStyle(dept) {
+  return DEPT_COLORS[dept] || { bg: '#F1EFE8', color: '#5F5E5A' };
+}
+function avatarColor(name) {
+  const colors = [
+    { bg: '#E6F1FB', color: '#185FA5' },
+    { bg: '#E1F5EE', color: '#0F6E56' },
+    { bg: '#EEEDFE', color: '#534AB7' },
+    { bg: '#FAECE7', color: '#993C1D' },
+    { bg: '#FBEAF0', color: '#993556' },
+    { bg: '#FAEEDA', color: '#854F0B' },
+  ];
+  const idx = (name?.charCodeAt(0) || 0) % colors.length;
+  return colors[idx];
+}
+function EmployeeTable({ employees, onDelete, onEdit, loading }) {
+  if (!employees || employees.length === 0) return null;
   return (
-    <table className="employee-table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Photo</th>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Contact</th>
-          <th>Department</th>
-          <th>Salary</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {employees.map((employee) => (
-          <tr key={employee.id}>
-            <td>{employee.id}</td>
-            <td className="avatar-cell">
-              <Avatar
-                imageUrl={employee.image_url}
-                firstName={employee.first_name}
-                lastName={employee.last_name}
-              />
-            </td>
-            <td>{employee.first_name} {employee.last_name}</td>
-            <td>{employee.email}</td>
-            <td>{employee.contact_number}</td>
-            <td>{employee.department_name || 'N/A'}</td>
-            <td>${formatSalary(employee.salary)}</td>
-            <td className="actions">
-              <button
-                className="btn-edit"
-                onClick={() => navigate(`/edit-employee/${employee.id}`)}
-              >
-                Edit
-              </button>
-              <button
-                className="btn-delete"
-                onClick={() => onDelete(employee.id)}
-              >
-                Delete
-              </button>
-            </td>
+    <div className="emp-table-wrap">
+      <table className="emp-table">
+        <thead>
+          <tr>
+            <th className="col-employee">Employee</th>
+            <th className="col-email">Email</th>
+            <th className="col-contact">Contact</th>
+            <th className="col-dept">Department</th>
+            <th className="col-salary">Salary</th>
+            <th className="col-actions">Actions</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {employees.map((emp) => {
+            const av = avatarColor(emp.name || emp.first_name);
+            const deptName = emp.department_name || emp.department || emp.dept || '';
+            const ds = getDeptStyle(deptName);
+
+            const name = emp.name || `${emp.first_name || ''} ${emp.last_name || ''}`.trim();
+            return (
+              <tr key={emp.id} className="emp-row">
+                <td className="col-employee">
+                  <div className="emp-name-cell">
+                    <div
+                      className="emp-avatar"
+                      style={{ background: av.bg, color: av.color }}
+                    >
+                      {initials(name)}
+                    </div>
+                    <div>
+                      <div className="emp-fullname">{name}</div>
+                      <div className="emp-id">ID #{emp.id}</div>
+                    </div>
+                  </div>
+                </td>
+                <td className="col-email">
+                  <span className="emp-email">{emp.email}</span>
+                </td>
+                <td className="col-contact">
+                  <span className="emp-contact">
+                    {emp.contact_number || emp.contact || emp.phone || '—'}
+                  </span>
+                </td>
+                <td className="col-dept">
+                  <span
+                    className="emp-badge"
+                    style={{ background: ds.bg, color: ds.color }}
+                  >
+                    {deptName || '—'}
+                  </span>
+                </td>
+                <td className="col-salary">
+                  <span className="emp-salary">
+                    {emp.salary != null
+                      ? `$${Number(emp.salary).toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+                      : '—'}
+                  </span>
+                </td>
+                <td className="col-actions">
+                  <div className="emp-actions">
+                    <button
+                      className="btn-edit"
+                      onClick={() => onEdit && onEdit(emp.id)}
+                    >
+                      ✎ Edit
+                    </button>
+                    <button
+                      className="btn-delete"
+                      onClick={() => onDelete && onDelete(emp.id)}
+                    >
+                      ✕ Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
-export default React.memo(EmployeeTable);
+export default EmployeeTable;

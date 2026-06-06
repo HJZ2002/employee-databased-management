@@ -20,23 +20,34 @@ function EmployeeForm({ onSubmit, loading, isEditMode, initialData }) {
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
+    const fetchDepartments = async () => {
+      try {
+        const response = await departmentAPI.getAll();
+        setDepartments(response.data);
+      } catch (err) {
+        console.error('Failed to fetch departments:', err);
+      }
+    };
     fetchDepartments();
   }, []);
 
   useEffect(() => {
-    if (isEditMode && initialData) {
-      setFormData(initialData);
+    // ✅ FIX: Only set form data when initialData actually has content
+    if (isEditMode && initialData && initialData.first_name) {
+      setFormData({
+        first_name: initialData.first_name || '',
+        last_name: initialData.last_name || '',
+        email: initialData.email || '',
+        contact_number: initialData.contact_number || '',
+        salary: initialData.salary || '',
+        address: initialData.address || '',
+        dob: initialData.dob || '',
+        age: initialData.age || '',
+        department_id: initialData.department_id ? String(initialData.department_id) : '',
+        image_url: initialData.image_url || 'default.png',
+      });
     }
   }, [isEditMode, initialData]);
-
-  const fetchDepartments = async () => {
-    try {
-      const response = await departmentAPI.getAll();
-      setDepartments(response.data);
-    } catch (err) {
-      console.error('Failed to fetch departments:', err);
-    }
-  };
 
   const validateForm = () => {
     const newErrors = {};
@@ -75,10 +86,15 @@ function EmployeeForm({ onSubmit, loading, isEditMode, initialData }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (validateForm()) {
-      onSubmit(formData);
+      const payload = {
+        ...formData,
+        department_id: formData.department_id !== '' ? parseInt(formData.department_id) : null,
+        salary: parseFloat(formData.salary),
+        age: parseInt(formData.age),
+      };
+      onSubmit(payload);
     }
   };
-
   return (
     <div className="employee-form-container">
       <form onSubmit={handleSubmit} className="employee-form">
@@ -168,7 +184,7 @@ function EmployeeForm({ onSubmit, loading, isEditMode, initialData }) {
             >
               <option value="">Select Department</option>
               {departments.map((dept) => (
-                <option key={dept.id} value={dept.id}>
+                <option key={dept.id} value={String(dept.id)}>
                   {dept.name}
                 </option>
               ))}
@@ -224,8 +240,8 @@ function EmployeeForm({ onSubmit, loading, isEditMode, initialData }) {
         </div>
 
         <div className="form-actions">
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             className="btn-submit"
             disabled={loading}
           >
