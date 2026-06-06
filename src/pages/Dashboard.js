@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { employeeAPI, departmentAPI } from '../services/api';
 import EmployeeTable from '../components/EmployeeTable';
@@ -7,10 +7,11 @@ import '../styles/Dashboard.css';
 
 function Dashboard() {
   const [employees, setEmployees] = useState([]);
+  const [shownEmployees, setShownEmployees] = useState(null); // ✅ null = "not yet loaded"
   const [departments, setDepartments] = useState([]);
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
@@ -18,76 +19,57 @@ function Dashboard() {
   const requestIdRef = useRef(0);
   const searchRef = useRef(search);
   const deptRef = useRef(selectedDept);
-  const applyTimeoutRef = useRef(null);
-  // ✅ NEW: tracks whether the first successful load has completed
-  const hasLoadedOnce = useRef(false);
 
-  // Fetch departments on mount
+  useEffect(() => { searchRef.current = search; }, [search]);
+  useEffect(() => { deptRef.current = selectedDept; }, [selectedDept]);
+
   useEffect(() => {
     fetchDepartments();
   }, []);
 
-  // keep refs in sync with state
-  useEffect(() => { searchRef.current = search; }, [search]);
-  useEffect(() => { deptRef.current = selectedDept; }, [selectedDept]);
-
-  // Fetch employees when search or department changes
-  useEffect(() => {
-    // abort previous request
+  const fetchEmployees = useCallback(async (currentSearch, currentDept) => {
     if (controllerRef.current) controllerRef.current.abort();
-
     const controller = new AbortController();
     controllerRef.current = controller;
 
     const currentRequestId = ++requestIdRef.current;
-    const requestedSearch = search;
-    const requestedDept = selectedDept;
 
-    const doFetch = async () => {
-      try {
-        setLoading(true);
-        setError('');
-        const response = await employeeAPI.getAll(requestedSearch, requestedDept, { signal: controller.signal });
+    setLoading(true);
+    setError('');
 
-        if (
-          currentRequestId === requestIdRef.current &&
-          requestedSearch === searchRef.current &&
-          requestedDept === deptRef.current
-        ) {
-          if (applyTimeoutRef.current) clearTimeout(applyTimeoutRef.current);
-          applyTimeoutRef.current = window.setTimeout(() => {
-            if (
-              currentRequestId === requestIdRef.current &&
-              requestedSearch === searchRef.current &&
-              requestedDept === deptRef.current
-            ) {
-              setEmployees(response.data);
-              // ✅ Mark that we've completed at least one successful fetch
-              hasLoadedOnce.current = true;
-            }
-            applyTimeoutRef.current = null;
-          }, 300);
-        }
-      } catch (err) {
-        if (err.code === 'ERR_CANCELED' || err.name === 'CanceledError') return;
-        if (currentRequestId !== requestIdRef.current) return;
-        setError('Failed to fetch employees: ' + (err.response?.data?.error || err.message));
-        console.error(err);
-      } finally {
-        if (currentRequestId === requestIdRef.current) setLoading(false);
-      }
-    };
+    // ✅ Do NOT clear shownEmployees — keep previous rows visible while fetching.
+    // This is the sole cause of flicker: clearing causes the table to vanish
+    // for the duration of the network request, then reappear.
 
-    doFetch();
+    try {
+      const response = await employeeAPI.getAll(currentSearch, currentDept, {
+        signal: controller.signal,
+      });
 
+      // Discard stale responses
+      if (currentRequestId !== requestIdRef.current) return;
+      if (currentSearch !== searchRef.current) return;
+      if (currentDept !== deptRef.current) return;
+
+      const data = response.data;
+      setEmployees(data);
+      setShownEmployees(data); // ✅ Only update what's visible when fresh data is ready
+    } catch (err) {
+      if (err.code === 'ERR_CANCELED' || err.name === 'CanceledError') return;
+      if (currentRequestId !== requestIdRef.current) return;
+      setError('Failed to fetch employees: ' + (err.response?.data?.error || err.message));
+      setShownEmployees([]); // on real error, show empty
+    } finally {
+      if (currentRequestId === requestIdRef.current) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchEmployees(search, selectedDept);
     return () => {
       if (controllerRef.current) controllerRef.current.abort();
-      if (applyTimeoutRef.current) {
-        clearTimeout(applyTimeoutRef.current);
-        applyTimeoutRef.current = null;
-      }
     };
-  }, [search, selectedDept]);
+  }, [search, selectedDept, fetchEmployees]);
 
   const fetchDepartments = async () => {
     try {
@@ -102,7 +84,9 @@ function Dashboard() {
     if (window.confirm('Are you sure you want to delete this employee?')) {
       try {
         await employeeAPI.delete(id);
-        setEmployees((prev) => prev.filter(emp => emp.id !== id));
+        const updated = employees.filter(emp => emp.id !== id);
+        setEmployees(updated);
+        setShownEmployees(updated);
         alert('Employee deleted successfully');
       } catch (err) {
         setError('Failed to delete employee: ' + err.message);
@@ -110,25 +94,37 @@ function Dashboard() {
     }
   };
 
-  // ✅ Determine what to show in the table area
   const renderTableContent = () => {
-    // Still on initial load — never show "No employees found" yet
-    if (!hasLoadedOnce.current && loading) {
+    // ✅ shownEmployees=null means first fetch hasn't returned yet — show spinner only.
+    // This prevents the empty table header from flashing on initial page load.
+    if (shownEmployees === null) {
       return <p className="loading">Loading employees...</p>;
     }
 
-    // After first load: empty result
-    if (hasLoadedOnce.current && employees.length === 0 && !loading) {
+    // ✅ Only show "No employees found" when:
+    // - We have confirmed results (shownEmployees is not null)
+    // - Loading is finished (no pending fetch)
+    // - The confirmed result is empty
+    // While loading a new search, shownEmployees holds the previous rows → no flicker
+    if (!loading && shownEmployees.length === 0) {
       return <p className="no-data">No employees found</p>;
     }
 
-    // Has data (or still loading a subsequent search — keep showing previous rows)
+    // shownEmployees is [] (empty from a previous result) AND a new fetch is in flight.
+    // Do NOT render the bare table header with no rows — that's the flicker the user sees.
+    if (loading && shownEmployees.length === 0) {
+      return <p className="loading">Searching…</p>;
+    }
+
     return (
       <>
-        <div className="table-top">
-          {loading && <div className="table-loading-indicator">Loading…</div>}
-        </div>
-        <EmployeeTable employees={employees} onDelete={handleDelete} loading={loading} />
+        {/* Subtle indicator — never hides or moves the table */}
+        {loading && <div className="table-loading-indicator">Searching…</div>}
+        <EmployeeTable
+          employees={shownEmployees}
+          onDelete={handleDelete}
+          loading={loading}
+        />
       </>
     );
   };
